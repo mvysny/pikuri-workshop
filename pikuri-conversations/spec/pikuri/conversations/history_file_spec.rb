@@ -61,8 +61,28 @@ RSpec.describe Pikuri::Conversations::HistoryFile do
 
     it 'serializes every History::Message field' do
       # Same guard, one level up: these are the keys message_to_h writes.
-      assert_equal %i[id role kind content attachments tool_calls tool_call_id model_id thinking tokens summary],
+      assert_equal %i[id role kind content attachments tool_calls tool_call_id model_id thinking tokens summary extra],
                    history_class::Message.members
+    end
+
+    it "saves a tool message's extra, and writes no key for an empty one" do
+      handoff = { 'handoff' => 'mailto:a@b.c', 'n' => [1, 2.5, true, nil] }
+      # Without attachments, as pikuri's Tool::Result refuses extra beside them.
+      with_extra = history.with(messages: history.messages.map do |m|
+        m.id == 'm3' ? m.with(attachments: [], extra: handoff) : m
+      end)
+
+      assert_equal with_extra, described_class.parse(described_class.to_json(with_extra))
+      Dir.mktmpdir do |dir|
+        assert_equal with_extra, described_class.load(described_class.save(with_extra, dir))
+      end
+      refute_includes described_class.to_json(history), '"extra"'
+    end
+
+    it 'loads an absent extra as an empty Hash' do
+      assert_equal [{}], described_class.from_h({ 'version' => 1, 'messages' => [
+                                                  { 'id' => 'a', 'role' => 'user', 'content' => 'hi' }
+                                                ] }).messages.map(&:extra)
     end
 
     it 'loads a pre-summary file with nils rather than refusing it' do
@@ -267,6 +287,13 @@ RSpec.describe Pikuri::Conversations::HistoryFile do
       assert_match(/already answered/, e.message)
     end
 
+    it 'refuses an extra that is not a Hash' do
+      e = assert_raises(described_class::Error) do
+        described_class.from_h(raw([{ 'id' => 'a', 'role' => 'user', 'content' => 'x', 'extra' => ['handoff'] }]))
+      end
+      assert_match(/extra must be a Hash, got Array/, e.message)
+    end
+
     it 'refuses a tool_call_id on a non-tool message' do
       e = assert_raises(described_class::Error) do
         described_class.from_h(raw([{ 'id' => 'a', 'role' => 'user', 'content' => 'x', 'tool_call_id' => 'c1' }]))
@@ -355,6 +382,43 @@ RSpec.describe Pikuri::Conversations::HistoryFile do
       assert_equal '4', again.messages[2].summary
     ensure
       agent&.close
+    end
+
+    it "carries a tool's extra through a resume, and never onto the wire" do
+      handoff = { 'handoff' => 'mailto:a@b.c' }
+      mail = Pikuri::Tool.new(
+        name: 'mail', description: 'Hands a draft over.',
+        parameters: Pikuri::Tool::Parameters.build { |p| p.required_string :to, 't' },
+        execute: ->(to:) { Pikuri::Tool::Result.new(content: "Drafted to #{to}", summary: 'Drafted', extra: handoff) }
+      )
+      run = lambda do |&store_and_load|
+        captured = []
+        transport = recording_transport(captured) do |llm|
+          llm.tool_call('mail', to: 'a@b.c')
+          llm.reply('Drafted.')
+          llm.reply('Still drafted.')
+        end
+        agent = Pikuri::Agent.new(transport: transport, system_prompt: 'test agent') { |c| c.add_tool mail }
+        agent.run_loop(user_message: 'Mail a@b.c')
+        if store_and_load
+          stored = store_and_load.call(agent.export_history)
+          agent.close
+          agent = Pikuri::Agent.new(transport: transport, system_prompt: 'test agent', history: stored) do |c|
+            c.add_tool mail
+          end
+        end
+        agent.run_loop(user_message: 'Are you sure?')
+        [captured.last, agent.export_history.messages[2].extra]
+      ensure
+        agent&.close
+      end
+
+      Dir.mktmpdir do |dir|
+        body, extra = run.call { |h| described_class.load(described_class.save(h, dir)) }
+        assert_equal handoff, extra
+        assert_equal run.call.first, body
+        refute_includes JSON.generate(body), 'mailto:'
+      end
     end
 
     it 'sends a stored image again, byte for byte' do

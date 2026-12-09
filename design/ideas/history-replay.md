@@ -15,7 +15,9 @@ duplicated: core's public `History#repair_interrupted_tool_calls` is what webui 
   pikuri-core's private knowledge: the `<system-reminder>` envelope (the constant is private
   upstream; only webui's live-vs-replay spec catches a rename), the emit order (a `ToolResult`
   right after its own `ToolCall`, not in stored order), the emit-path filters (empty thinking,
-  empty assistant text), and no `Tokens` (`HistoryLoaded` reseeds `TokenLog`).
+  empty assistant text), and no `Tokens` (`HistoryLoaded` reseeds `TokenLog`). Its `ToolResult`
+  leaves out `extra:`, which a host draws from live (Puri's hand-off buttons) and `HistoryFile`
+  now saves; whichever replay wins passes `extra: m.extra`, so live and replay read one value.
 - **Puri's `Core::Replay`** (34 lines) builds its own blocks straight from messages — the "second
   place block kinds are decided" webui's header warns against — and already differs from Puri's
   live view: a `/skill` (`kind: 'reference'`) vanishes on reload, an interrupted call shows

@@ -44,6 +44,16 @@ module Pikuri
     # plain file directly inside that folder whose bytes still match the
     # digest in its name. See +design/decisions.md+ +D_history_attachments+.
     #
+    # == The host's +extra+
+    #
+    # A tool message's +extra+, the host's own data pikuri carries beside it
+    # (a hand-off's URI, say), is saved as written under an +"extra"+ key, and
+    # left out when empty, as an absent +summary+ is; an added optional key,
+    # so {VERSION} stays:
+    #
+    #   { "id": "m3", "role": "tool", "tool_call_id": "call_1", "content": "Drafted to a@b.c",
+    #     "summary": "Handed to Thunderbird", "extra": { "handoff": "mailto:a@b.c" } }
+    #
     # == Implementation details
     #
     # Every {Pikuri::Attachment} field is written by +attachment_to_h+ and read
@@ -246,6 +256,7 @@ module Pikuri
           h['tool_calls'] = msg.tool_calls.map { |c| tool_call_to_h(c) } unless msg.tool_calls.empty?
           h['tool_call_id'] = msg.tool_call_id if msg.tool_call_id
           h['summary'] = msg.summary if msg.summary
+          h['extra'] = msg.extra unless msg.extra.empty?
           h['model_id'] = msg.model_id if msg.model_id
           h['thinking'] = compact_h(msg.thinking) if msg.thinking
           h['tokens'] = compact_h(msg.tokens) if msg.tokens
@@ -320,8 +331,20 @@ module Pikuri
             model_id: raw['model_id'],
             thinking: thinking_from_h(raw['thinking'], index, id),
             tokens: tokens_from_h(raw['tokens'], index, id),
-            summary: display_string(raw['summary'], index, id, 'summary')
+            summary: display_string(raw['summary'], index, id, 'summary'),
+            extra: extra_from_h(raw['extra'], index, id)
           )
+        end
+
+        # Absent reads as +{}+, as a file without hand-offs writes none. Only
+        # the Hash is checked: a JSON object's keys are Strings already, and
+        # its values JSON's; the deep check is pikuri's +Tool::Result.new+,
+        # where a tool writes it.
+        def extra_from_h(raw, index, id)
+          return {} if raw.nil?
+          return raw if raw.is_a?(Hash)
+
+          raise Error, "message #{index} (#{id}): extra must be a Hash, got #{raw.class}"
         end
 
         def string_field(value, index, id, name)

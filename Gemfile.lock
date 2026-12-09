@@ -1,3 +1,42 @@
+GIT
+  remote: https://github.com/mvysny/pikuri.git
+  revision: 8529116346453915fc68abdd89aa6e0a0883d5d4
+  ref: 8529116346453915fc68abdd89aa6e0a0883d5d4
+  specs:
+    pikuri-core (0.2.0)
+      faraday (~> 2.9)
+      rainbow (~> 3.1)
+      ruby_llm (~> 2.2)
+      zeitwerk (~> 2.7)
+    pikuri-fileindex (0.2.0)
+      pikuri-core (= 0.2.0)
+    pikuri-html (0.2.0)
+      nokogiri (~> 1.19)
+      pikuri-core (= 0.2.0)
+      reverse_markdown (~> 3.0)
+      ruby-readability (~> 0.7)
+    pikuri-pdf (0.2.0)
+      pdf-reader (~> 2.15)
+      pikuri-core (= 0.2.0)
+    pikuri-subagents (0.2.0)
+      pikuri-core (= 0.2.0)
+      pikuri-workspace (= 0.2.0)
+    pikuri-thunderbird (0.2.0)
+      ice_cube (~> 0.17)
+      mail (~> 2.9)
+      pikuri-core (= 0.2.0)
+      sqlite3 (~> 2.9)
+      tzinfo (~> 2.0)
+    pikuri-web (0.2.0)
+      faraday (~> 2.9)
+      nokogiri (~> 1.19)
+      pikuri-core (= 0.2.0)
+      pikuri-html (= 0.2.0)
+      pikuri-workspace (= 0.2.0)
+    pikuri-workspace (0.2.0)
+      pikuri-core (= 0.2.0)
+      reline (~> 0.6)
+
 PATH
   remote: pikuri-code
   specs:
@@ -170,39 +209,6 @@ GEM
       afm (>= 0.2.1, < 2)
       hashery (~> 2.0)
       ttfunk
-    pikuri-core (0.2.0)
-      faraday (~> 2.9)
-      rainbow (~> 3.1)
-      ruby_llm (~> 2.2)
-      zeitwerk (~> 2.7)
-    pikuri-fileindex (0.2.0)
-      pikuri-core (= 0.2.0)
-    pikuri-html (0.2.0)
-      nokogiri (~> 1.19)
-      pikuri-core (= 0.2.0)
-      reverse_markdown (~> 3.0)
-      ruby-readability (~> 0.7)
-    pikuri-pdf (0.2.0)
-      pdf-reader (~> 2.15)
-      pikuri-core (= 0.2.0)
-    pikuri-subagents (0.2.0)
-      pikuri-core (= 0.2.0)
-      pikuri-workspace (= 0.2.0)
-    pikuri-thunderbird (0.2.0)
-      ice_cube (~> 0.17)
-      mail (~> 2.9)
-      pikuri-core (= 0.2.0)
-      sqlite3 (~> 2.9)
-      tzinfo (~> 2.0)
-    pikuri-web (0.2.0)
-      faraday (~> 2.9)
-      nokogiri (~> 1.19)
-      pikuri-core (= 0.2.0)
-      pikuri-html (= 0.2.0)
-      pikuri-workspace (= 0.2.0)
-    pikuri-workspace (0.2.0)
-      pikuri-core (= 0.2.0)
-      reline (~> 0.6)
     prism (2.1.0-aarch64-linux-gnu)
     prism (2.1.0-aarch64-linux-musl)
     prism (2.1.0-arm-linux-gnu)
@@ -274,20 +280,24 @@ DEPENDENCIES
   minitest (~> 6.0)
   pikuri-code!
   pikuri-conversations!
+  pikuri-core!
   pikuri-extractors!
+  pikuri-fileindex!
+  pikuri-html!
   pikuri-lsp!
   pikuri-mcp!
   pikuri-memory!
   pikuri-os!
-  pikuri-pdf (~> 0.2.0)
+  pikuri-pdf!
   pikuri-rag!
   pikuri-skills!
   pikuri-stemmers!
-  pikuri-subagents (~> 0.2.0)
+  pikuri-subagents!
   pikuri-tasks!
-  pikuri-thunderbird (~> 0.2.0)
+  pikuri-thunderbird!
   pikuri-vectordb!
-  pikuri-web (~> 0.2.0)
+  pikuri-web!
+  pikuri-workspace!
   rake (~> 13.0)
   rspec-core (~> 3.13)
   voikko (~> 0.2)
@@ -345,24 +355,24 @@ CHECKSUMS
   pdf-reader (2.16.0) sha256=bf1b5564c085264d8279bde3cf1467778b75841494d20c0fe7da3dad475f3732
   pikuri-code (0.1.0)
   pikuri-conversations (0.1.0)
-  pikuri-core (0.2.0) sha256=65678eaacaa747b6c17b61adfa444730a4d75fcfc0620942f5e872f31cf7d8ba
+  pikuri-core (0.2.0)
   pikuri-extractors (0.1.0)
-  pikuri-fileindex (0.2.0) sha256=b33e8dc4f5bc50e4973cfecfdc2247c4abf50c966db91485e46bbbf0e4277089
-  pikuri-html (0.2.0) sha256=8364363a7b94d56e83c7578220e2d6e4fd160a2be1af69696e26d3542e19a936
+  pikuri-fileindex (0.2.0)
+  pikuri-html (0.2.0)
   pikuri-lsp (0.1.0)
   pikuri-mcp (0.1.0)
   pikuri-memory (0.1.0)
   pikuri-os (0.1.0)
-  pikuri-pdf (0.2.0) sha256=e3aab814b1de874e8b750c82d1cf936beaba7ae3148027fa51d5b3f0370ac400
+  pikuri-pdf (0.2.0)
   pikuri-rag (0.1.0)
   pikuri-skills (0.1.0)
   pikuri-stemmers (0.1.0)
-  pikuri-subagents (0.2.0) sha256=42f30f6827bc28ceff354a77d128b096bef91cf492f9ded4c782b7de6dd2dfaf
+  pikuri-subagents (0.2.0)
   pikuri-tasks (0.1.0)
-  pikuri-thunderbird (0.2.0) sha256=3cf9e41994838acf878a72237c6cef164061059e0e3a710a3738e9229a4c45ec
+  pikuri-thunderbird (0.2.0)
   pikuri-vectordb (0.1.0)
-  pikuri-web (0.2.0) sha256=68c43227040cdd43304244e6c20973a99322b537d28b603f59e8c4570eaf408c
-  pikuri-workspace (0.2.0) sha256=37040203245398900648adc8ddf0da6ec5d021816c8f0821e587fc759c538c26
+  pikuri-web (0.2.0)
+  pikuri-workspace (0.2.0)
   prism (2.1.0-aarch64-linux-gnu) sha256=808dddc72def68e1a0463689414c97e0ba211938eddbab05387a4844aa2b3ec2
   prism (2.1.0-aarch64-linux-musl) sha256=dd1a0732620c1e575dabb07a297a62911fabd72f8e20ce850b522a866f877930
   prism (2.1.0-arm-linux-gnu) sha256=96b2426b9dbab05448c4add735619929042be3cd7e871ff186468121b62bcfa8

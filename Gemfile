@@ -24,11 +24,28 @@ gemspec path: 'pikuri-stemmers'
 # pikuri-code, pikuri-os and pikuri-computer, web tools, the PDF extractor
 # for pikuri-corpus and vectordb's line-range spec, and Thunderbird for
 # pikuri-computer.
+#
+# FOR NOW, pikuri's master at one pushed commit: HistoryFile saves a
+# message's `extra`, which no pikuri release has yet. Back to rubygems, the
+# lines below the block, once pikuri releases it (AGENTS.md: "pikuri comes
+# from rubygems, never from git"). Move it by editing PIKURI_REF to a pushed
+# commit, then `bundle install`.
 require_relative 'version'
-gem 'pikuri-pdf',         Pikuri::Workshop::PIKURI
-gem 'pikuri-subagents',   Pikuri::Workshop::PIKURI
-gem 'pikuri-thunderbird', Pikuri::Workshop::PIKURI
-gem 'pikuri-web',         Pikuri::Workshop::PIKURI
+PIKURI_REF = '8529116346453915fc68abdd89aa6e0a0883d5d4'
+git 'https://github.com/mvysny/pikuri.git', ref: PIKURI_REF do
+  gem 'pikuri-core'
+  gem 'pikuri-fileindex'
+  gem 'pikuri-html'
+  gem 'pikuri-pdf'
+  gem 'pikuri-subagents'
+  gem 'pikuri-thunderbird'
+  gem 'pikuri-web'
+  gem 'pikuri-workspace'
+end
+# gem 'pikuri-pdf',         Pikuri::Workshop::PIKURI
+# gem 'pikuri-subagents',   Pikuri::Workshop::PIKURI
+# gem 'pikuri-thunderbird', Pikuri::Workshop::PIKURI
+# gem 'pikuri-web',         Pikuri::Workshop::PIKURI
 
 group :test do
   # Test runner. We use the rspec-core describe/it harness but write
