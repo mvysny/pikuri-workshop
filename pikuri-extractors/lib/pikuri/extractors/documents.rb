@@ -112,6 +112,16 @@ module Pikuri
       #   OOXML / ODF / EPUB document.
       ZIP_MAGIC = "PK\x03\x04".b
 
+      # @return [Regexp] a zip entry holding an OOXML part, such as
+      #   +word/document.xml+ or +xl/_rels/workbook.xml.rels+: the local file
+      #   header (26 bytes after the magic), then the name, whose top folder
+      #   is a key of {OOXML_FOLDERS}.
+      OOXML_PART = %r{PK\x03\x04.{26}(word|xl|ppt)/[^\x00-\x1f]*?\.(?:xml|rels)}mn
+
+      # @return [Hash{String => String}] top folder of an OOXML package's
+      #   parts → format tag.
+      OOXML_FOLDERS = { 'word' => 'docx', 'xl' => 'xlsx', 'ppt' => 'pptx' }.freeze
+
       # @return [Hash{String => String}] host-CLI name → the flag that
       #   makes it print a version and exit 0, where +--version+ (the
       #   default probe, see {#cli?}) doesn't work: poppler's
@@ -250,10 +260,16 @@ module Pikuri
 
       # Byte-sniff +sample+ to a format tag, or +nil+ when nothing
       # recognisable. ODF / EPUB ride their mandated uncompressed
-      # +mimetype+ first zip entry; OOXML rides +[Content_Types].xml+
-      # plus an entry-name scan (the distinctive +word/+ / +ppt/+ /
-      # +xl/+ names almost always appear within the sample, the first
-      # entries being small).
+      # +mimetype+ first zip entry; OOXML rides the name of its first
+      # {OOXML_PART}.
+      #
+      # Not +[Content_Types].xml+ or +_rels/.rels+, which every OOXML
+      # package has, but in any order: LibreOffice writes the former last, and
+      # in an XLSX both can sit behind the first sheet, past the sample.
+      #
+      # Missed: a package whose first part starts past the sample, behind
+      # large document properties or a thumbnail. Only the zip's directory, at
+      # the end of the file, would tell, and {#matches?} doesn't get to see it.
       #
       # @param sample [String]
       # @return [String, nil]
@@ -264,12 +280,8 @@ module Pikuri
         return nil unless s.start_with?(ZIP_MAGIC)
         return 'odt'  if s.include?('mimetypeapplication/vnd.oasis.opendocument.text')
         return 'epub' if s.include?('mimetypeapplication/epub+zip')
-        return nil unless s.include?('[Content_Types].xml')
-        return 'docx' if s.include?('word/')
-        return 'pptx' if s.include?('ppt/')
-        return 'xlsx' if s.include?('xl/')
 
-        nil
+        OOXML_FOLDERS[s[OOXML_PART, 1]]
       end
 
       # Convert the document behind +io+, yield the rewound stdout

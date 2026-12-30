@@ -102,7 +102,8 @@ is well inside what an LLM tool call tolerates.
 Content-type when the transport provides one (HTTP header), byte
 sniff otherwise: RTF by its `{\rtf` prefix; ODT / EPUB by the
 uncompressed `mimetype` zip entry their specs mandate first; DOCX /
-XLSX / PPTX by `[Content_Types].xml` plus an entry-name scan.
+XLSX / PPTX by the first zip entry named like `word/document.xml`,
+`xl/…` or `ppt/…`, looked for in the file's first 4 KB.
 Legacy `.xls` is recognised by content-type only (its OLE2 container
 isn't sniffable from the leading bytes), so a *local* `.xls` file —
 no content-type — keeps pikuri-core's binary refusal.
