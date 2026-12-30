@@ -76,13 +76,17 @@ RSpec.describe Pikuri::Extractors::Documents do
 
   # Realistic leading bytes: ODF/EPUB mandate the uncompressed
   # `mimetype` first zip entry (30-byte local file header, then the
-  # name, then the stored content); OOXML leads with
-  # `[Content_Types].xml` and the entry names follow in cleartext.
+  # name, then the stored content); OOXML entry names are in cleartext,
+  # in any order: Word puts `[Content_Types].xml` first, LibreOffice last.
+  def zip_sample(*names)
+    names.map { |name| "PK\x03\x04".b + ("\x00" * 26) + name + ("\xAA".b * 40) }.join
+  end
+
   let(:odt_sample)  { "PK\x03\x04#{"\x00" * 26}mimetypeapplication/vnd.oasis.opendocument.textPK\x03\x04rest".b }
   let(:epub_sample) { "PK\x03\x04#{"\x00" * 26}mimetypeapplication/epub+zipPK\x03\x04rest".b }
-  let(:docx_sample) { "PK\x03\x04#{"\x00" * 26}[Content_Types].xml#{'x' * 40}word/document.xml".b }
-  let(:pptx_sample) { "PK\x03\x04#{"\x00" * 26}[Content_Types].xml#{'x' * 40}ppt/presentation.xml".b }
-  let(:xlsx_sample) { "PK\x03\x04#{"\x00" * 26}[Content_Types].xml#{'x' * 40}xl/workbook.xml".b }
+  let(:docx_sample) { zip_sample('[Content_Types].xml', '_rels/.rels', 'word/document.xml') }
+  let(:pptx_sample) { zip_sample('[Content_Types].xml', '_rels/.rels', 'ppt/presentation.xml') }
+  let(:xlsx_sample) { zip_sample('[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml') }
   let(:rtf_sample)  { '{\rtf1\ansi Hello.}'.b }
   let(:pdf_sample)  { "%PDF-1.4\nfake pdf body".b }
   let(:ole2_sample) { "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1#{"\x00" * 64}".b }
@@ -115,9 +119,39 @@ RSpec.describe Pikuri::Extractors::Documents do
       refute documents.matches?(sample: "just some text\n", content_type: nil)
       refute documents.matches?(sample: "PK\x03\x04#{"\x00" * 60}".b, content_type: nil)
       refute documents.matches?(sample: ole2_sample, content_type: nil)
-      refute documents.matches?(sample: "PK\x03\x04#{"\x00" * 26}[Content_Types].xml#{"\x00" * 40}".b,
-                                content_type: nil)
+      refute documents.matches?(sample: zip_sample('[Content_Types].xml', '_rels/.rels'), content_type: nil)
       refute documents.matches?(sample: +'', content_type: 'text/plain')
+    end
+
+    # Entry orders as LibreOffice 26.2 writes them. In its XLSX even
+    # `_rels/.rels` can sit past the sample, behind the first sheet.
+    {
+      'docx' => %w[_rels/.rels docProps/core.xml docProps/app.xml word/_rels/document.xml.rels word/document.xml],
+      'xlsx' => %w[xl/_rels/workbook.xml.rels xl/workbook.xml xl/theme/theme1.xml xl/styles.xml],
+      'pptx' => %w[_rels/.rels docProps/core.xml docProps/app.xml ppt/_rels/presentation.xml.rels ppt/presentation.xml]
+    }.each do |format, names|
+      it "claims a #{format} whose [Content_Types].xml is past the sample, and names the format" do
+        sample = zip_sample(*names)
+        assert documents.matches?(sample: sample, content_type: nil)
+
+        plan_container!
+        run_plans << [0, '', 'md']
+        documents.extract(StringIO.new(sample))
+        assert_equal format, run_calls.fetch(0)[:argv].last
+      end
+    end
+
+    it 'goes by the first part, so a spreadsheet embedded in a DOCX leaves it a DOCX' do
+      plan_container!
+      run_plans << [0, '', 'md']
+      documents.extract(StringIO.new(zip_sample('word/document.xml', 'xl/workbook.xml')))
+      assert_equal 'docx', run_calls.fetch(0)[:argv].last
+    end
+
+    it 'rejects a zip that has word/ only inside a longer name, or as a folder of other files' do
+      [%w[[Content_Types].xml password/list.xml], %w[_rels/.rels lib/word/a.xml], %w[word/ word/notes.txt]].each do |names|
+        refute documents.matches?(sample: zip_sample(*names), content_type: nil), "claimed #{names}"
+      end
     end
   end
 
