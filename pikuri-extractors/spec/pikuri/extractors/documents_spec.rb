@@ -297,6 +297,35 @@ RSpec.describe Pikuri::Extractors::Documents do
     end
   end
 
+  describe "#extract — a host's own converter" do
+    let(:documents) { described_class.new(converter: %w[/app/bin/convert --quiet]) }
+
+    it 'runs it with the format tag last, probing for no container and no CLI' do
+      run_plans.concat([[0, '', 'one'], [0, '', 'two']])
+
+      assert_equal 'one', documents.extract(StringIO.new(pptx_sample))
+      assert_equal 'two', documents.extract(StringIO.new(ole2_sample))
+
+      assert_empty spawn_calls
+      assert_equal %w[/app/bin/convert --quiet pptx], run_calls.fetch(0)[:argv].last(3)
+      assert_equal 'timeout', run_calls.fetch(0)[:argv].first
+      assert_equal pptx_sample, run_calls.fetch(0)[:stdin]
+      assert_equal described_class::AUTO, run_calls.fetch(1)[:argv].last
+    end
+
+    it 'answers a format it refuses with its reason' do
+      run_plans << [64, "can't read the old .xls format", nil]
+
+      error = assert_raises(Pikuri::Extractor::Error) { documents.extract(StringIO.new(ole2_sample)) }
+      assert_includes error.message, "can't read the old .xls format"
+    end
+
+    it 'has no image to build' do
+      assert_nil documents.ensure_image!
+      assert_empty spawn_calls
+    end
+  end
+
   describe '#extract — the PDF arm' do
     it 'dispatches the pdf format tag and rebuilds --- Page N --- markers from \f separators' do
       plan_container!

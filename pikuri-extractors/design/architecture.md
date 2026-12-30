@@ -37,6 +37,12 @@ two argv builders. The fallback trades the sandbox away for whatever the
 host provides, so a host that cares about the untrusted-bytes surface
 keeps podman or docker available and lets the container win.
 
+A Flatpak has neither, and can't start a container, but it can run a
+bundled converter in an inner sandbox with no network and no files. So a
+host may hand over a command, `Documents.new(converter:)`, on the contract
+of the image's entrypoint. The cage is then the host's promise, not this
+gem's.
+
 ## PDF: this gem or pikuri-pdf — pick one per wiring
 
 The PDF arm (pdftotext, with `"--- Page N ---"` markers restored from

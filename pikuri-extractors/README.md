@@ -23,7 +23,7 @@ RTF, EPUB, DOCX — its readers preserve the most structure),
 XLS / PPTX arms), and poppler's `pdftotext` (the PDF arm — its `\f`
 page separators are rebuilt into `--- Page N ---` markers on the
 Ruby side), dispatched per format. One stdin→stdout contract,
-two ways to run it:
+two ways to run it, and a third for a host that brings its own:
 
 1. **Container (preferred).** A small, locally-built image
    (pinned pandoc + pinned markitdown; built from
@@ -40,6 +40,11 @@ two ways to run it:
 2. **Host CLI (fallback).** When neither runs (not installed, or
    docker's daemon down), a host-installed `pandoc` / `markitdown` / `pdftotext` is
    used directly — convenient, but unpinned and unsandboxed.
+3. **Your own converter.** `Documents.new(converter: ['/app/bin/my-convert'])`
+   runs that command instead, with the format tag as its argument, and
+   looks for no container. For an app that can't start one, such as a
+   Flatpak, whose own sandbox can hold the parser. The command has to
+   sandbox it, and to end one that hangs.
 
 Deliberately **not** covered: ODS / ODP (neither converter reads
 them; the only one that does is LibreOffice, a 2 GB+ image), and

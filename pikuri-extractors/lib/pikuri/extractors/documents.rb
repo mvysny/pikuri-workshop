@@ -15,7 +15,8 @@ module Pikuri
     # stdin, Markdown out via stdout, no volume mounts — run by podman or
     # docker ({.runtime}), and falls back to host +pandoc+ / +markitdown+ /
     # +pdftotext+ CLIs on the same stdin→stdout contract when neither
-    # answers. Requiring the gem
+    # answers. A host that brings a sandboxed converter of its own hands it
+    # over as +converter:+, and neither is looked for ({#initialize}). Requiring the gem
     # defines this class + the shared {DOCUMENTS} instance but registers
     # nothing; a host opts in with +DOCUMENTS.register+.
     #
@@ -136,14 +137,28 @@ module Pikuri
         end
       end
 
+      # For a host whose sandbox has no container runtime, such as a Flatpak:
+      #
+      #   Documents.new(converter: ['/app/bin/my-convert']).register
+      #   # a DOCX then runs `/app/bin/my-convert docx`
+      #
       # @param runtime [String, nil] +"podman"+ or +"docker"+; +nil+ picks
       #   by {.runtime}.
-      def initialize(runtime: nil)
+      # @param converter [Array<String>, nil] a command that converts in the
+      #   container's place, on the contract of its entrypoint, +docker/convert.sh+:
+      #   it gets the format tag (a value of {CONTENT_TYPES}, or {AUTO}) as the last
+      #   argument and the document on stdin, and writes Markdown to stdout. For a
+      #   format it can't read it exits non-zero, with the reason on stderr, which
+      #   the LLM gets to see. Sandboxing the parser is then its job, and so is ending
+      #   it: {CONVERT_TIMEOUT} kills the command, which may leave behind what
+      #   runs in a sandbox it started.
+      def initialize(runtime: nil, converter: nil)
         @runtime = runtime || self.class.runtime
+        @converter = converter
       end
 
       # @return [String] the container CLI this instance drives,
-      #   +"podman"+ or +"docker"+.
+      #   +"podman"+ or +"docker"+; unused with a +converter:+.
       attr_reader :runtime
 
       # @return [Symbol] kind tag carried on +Extractor::Page#kind+.
@@ -216,12 +231,15 @@ module Pikuri
       # Build the converter image now if it isn't present — for host
       # scripts that prefer paying the one-time build (pip install +
       # apt, minutes) at boot rather than mid-conversation. Entirely
-      # optional: {#extract} builds lazily on first use otherwise.
+      # optional: {#extract} builds lazily on first use otherwise. With a
+      # +converter:+ there is no image, and this does nothing.
       #
       # @return [void]
       # @raise [Pikuri::Extractor::Error] when {#runtime} is unavailable
       #   or the build fails.
       def ensure_image!
+        return if @converter
+
         raise Pikuri::Extractor::Error, "`#{@runtime}` is unavailable; cannot build the converter image" unless container?
 
         image_ready!
@@ -342,7 +360,8 @@ module Pikuri
         end
       end
 
-      # The argv for one conversion of +format+ — the container when
+      # The argv for one conversion of +format+ — the host's own +converter:+
+      # if there is one, else the container when
       # {#runtime} answers (building the image first if needed), else the
       # first present host CLI for the format.
       #
@@ -350,6 +369,8 @@ module Pikuri
       # @return [Array<String>]
       # @raise [Pikuri::Extractor::Error] when no arm is available.
       def converter_argv(format)
+        return [*@converter, format] if @converter
+
         if container?
           return [@runtime, 'run', '--rm', '-i', '--network=none', '--read-only',
                   '--cap-drop=ALL', '--security-opt', 'no-new-privileges',
