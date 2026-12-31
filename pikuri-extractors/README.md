@@ -107,3 +107,8 @@ XLSX / PPTX by the first zip entry named like `word/document.xml`,
 Legacy `.xls` is recognised by content-type only (its OLE2 container
 isn't sniffable from the leading bytes), so a *local* `.xls` file —
 no content-type — keeps pikuri-core's binary refusal.
+
+With your own `converter:` only the bytes count, and it never has to guess
+a format. A CSV that a mail labels as Excel is then `Extractor::Unsupported`
+rather than a failed conversion, so the caller can try it as plain text. An
+old `.xls` is `Unsupported` too.

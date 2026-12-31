@@ -6,7 +6,8 @@ All notable changes to the workshop gems. pikuri's own changes are in
 ## [Unreleased]
 
 - Fix `Pikuri::Extractors::Documents` refusing a DOCX, XLSX or PPTX saved by LibreOffice when no content type names it, as for a local file, and converting such a DOCX with markitdown instead of pandoc when one does ([#1](https://github.com/mvysny/pikuri-workshop/issues/1)).
-- `Pikuri::Extractors::Documents.new(converter:)` takes a command that converts in the container's place, for a host such as a Flatpak that can't start one but has a sandbox of its own.
+- Fix `Pikuri::Extractors::Documents` not recognising by its bytes an ODT or EPUB packed by `zip` without `-X`, which puts an extra field in the `mimetype` entry.
+- `Pikuri::Extractors::Documents.new(converter:)` takes a command that converts in the container's place, for a host such as a Flatpak that can't start one but has a sandbox of its own; it claims a file by its bytes alone, so a CSV labelled as Excel is `Extractor::Unsupported`, not a failed conversion ([#3](https://github.com/mvysny/pikuri-workshop/issues/3)).
 - `Pikuri::Conversations::HistoryFile` saves a tool message's `extra`, the host's own data such as a hand-off's URI, under an `"extra"` key it leaves out when empty, so a stored conversation resumes with it (pikuri `8529116`, which this now requires).
 - Every workshop gem now requires pikuri `~> 0.2.0` (was `~> 0.1`, which let pikuri 0.2's breaking changes in) and is built against pikuri 0.2.0 from rubygems; upgrade pikuri's gems alongside.
 - `pikuri-vectordb` moved here from pikuri unchanged (pikuri `43ecf1e`): pikuri 0.2.0 no longer ships it, and its changes since pikuri 0.1.0, its last release there, are in pikuri's 0.2.0 changelog.

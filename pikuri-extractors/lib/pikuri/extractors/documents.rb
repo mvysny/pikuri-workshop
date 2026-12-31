@@ -39,6 +39,13 @@ module Pikuri
     # +HTML+ registers first sits first, so a PDF served under a lying
     # +text/html+ header may go to HTML (pikuri-pdf front-inserts and wins
     # that) — accepted, rare.
+    #
+    # With a +converter:+ only the sniff counts, as the command may have
+    # nothing that guesses a format. What the sniff doesn't know is left to the
+    # rest of the registry. A CSV that a mail labels +application/vnd.ms-excel+
+    # is then +Extractor::Unsupported+, on which a caller can try it as plain
+    # text; anything labelled +text/rtf+ is taken for text by pikuri's
+    # +Passthrough+, even a binary.
     class Documents
       # @return [Logger] gem-wide diagnostics logger.
       LOGGER = Pikuri.logger_for('Extractors')
@@ -112,6 +119,15 @@ module Pikuri
       #   OOXML / ODF / EPUB document.
       ZIP_MAGIC = "PK\x03\x04".b
 
+      # @return [Regexp] the +mimetype+ zip entry of an ODT or EPUB: the local
+      #   file header (26 bytes after the magic), the name, an extra field, then
+      #   the content, a key of {MIMETYPES}. The specs forbid the extra field, but
+      #   +zip+ without +-X+ writes 28 bytes of one.
+      MIMETYPE_ENTRY = %r{PK\x03\x04.{26}mimetype.{0,64}?(application/(?:vnd\.oasis\.opendocument\.text|epub\+zip))}mn
+
+      # @return [Hash{String => String}] content of a +mimetype+ entry → format tag.
+      MIMETYPES = CONTENT_TYPES.slice('application/vnd.oasis.opendocument.text', 'application/epub+zip').freeze
+
       # @return [Regexp] a zip entry holding an OOXML part, such as
       #   +word/document.xml+ or +xl/_rels/workbook.xml.rels+: the local file
       #   header (26 bytes after the magic), then the name, whose top folder
@@ -156,8 +172,9 @@ module Pikuri
       #   by {.runtime}.
       # @param converter [Array<String>, nil] a command that converts in the
       #   container's place, on the contract of its entrypoint, +docker/convert.sh+:
-      #   it gets the format tag (a value of {CONTENT_TYPES}, or {AUTO}) as the last
-      #   argument and the document on stdin, and writes Markdown to stdout. For a
+      #   it gets the format tag as the last argument and the document on stdin, and
+      #   writes Markdown to stdout. The tag is a value of {CONTENT_TYPES} that the
+      #   bytes confirm, so never +xls+ nor {AUTO} (see "Format detection"). For a
       #   format it can't read it exits non-zero, with the reason on stderr, which
       #   the LLM gets to see. Sandboxing the parser is then its job, and so is ending
       #   it: {CONVERT_TIMEOUT} kills the command, which may leave behind what
@@ -178,14 +195,14 @@ module Pikuri
 
       # Claim content this extractor can convert: a recognised
       # content-type, or a positive byte sniff (see "Format detection"
-      # in the class docs).
+      # in the class docs). With a +converter:+, the sniff alone.
       #
       # @param sample [String] leading bytes of the content.
       # @param content_type [String, nil] normalized content-type, or
       #   +nil+ when the transport carries none (local files).
       # @return [Boolean]
       def matches?(sample:, content_type:)
-        CONTENT_TYPES.key?(content_type) || !sniff(sample).nil?
+        (@converter.nil? && CONTENT_TYPES.key?(content_type)) || !sniff(sample).nil?
       end
 
       # Convert the whole document behind +io+ to one Markdown String.
@@ -195,6 +212,8 @@ module Pikuri
       #
       # @param io [IO, StringIO] seekable IO positioned at the start.
       # @return [String] Markdown-flavoured UTF-8 text.
+      # @raise [Pikuri::Extractor::Unsupported] with a +converter:+, when the
+      #   bytes are no format it could be given.
       # @raise [Pikuri::Extractor::Error] when no converter is
       #   available, the conversion exits non-zero, or it times out.
       def extract(io)
@@ -259,9 +278,8 @@ module Pikuri
       private
 
       # Byte-sniff +sample+ to a format tag, or +nil+ when nothing
-      # recognisable. ODF / EPUB ride their mandated uncompressed
-      # +mimetype+ first zip entry; OOXML rides the name of its first
-      # {OOXML_PART}.
+      # recognisable. ODT / EPUB ride their mandated uncompressed
+      # {MIMETYPE_ENTRY}; OOXML rides the name of its first {OOXML_PART}.
       #
       # Not +[Content_Types].xml+ or +_rels/.rels+, which every OOXML
       # package has, but in any order: LibreOffice writes the former last, and
@@ -278,10 +296,8 @@ module Pikuri
         return PDF   if s.start_with?(FileType::PDF_MAGIC)
         return 'rtf' if s.start_with?('{\rtf')
         return nil unless s.start_with?(ZIP_MAGIC)
-        return 'odt'  if s.include?('mimetypeapplication/vnd.oasis.opendocument.text')
-        return 'epub' if s.include?('mimetypeapplication/epub+zip')
 
-        OOXML_FOLDERS[s[OOXML_PART, 1]]
+        MIMETYPES[s[MIMETYPE_ENTRY, 1]] || OOXML_FOLDERS[s[OOXML_PART, 1]]
       end
 
       # Convert the document behind +io+, yield the rewound stdout
@@ -295,10 +311,15 @@ module Pikuri
       # @yieldparam file [Tempfile] converter stdout, rewound.
       # @yieldparam format [String] resolved format tag (or {AUTO}).
       # @return [Object] the block's value.
+      # @raise [Pikuri::Extractor::Unsupported] when the sniff is blind and
+      #   there is a +converter:+, which never gets {AUTO}.
       def with_converted(io)
         sample = io.read(FileType::SAMPLE_BYTES) || +''
         io.rewind
-        format = sniff(sample) || AUTO
+        format = sniff(sample)
+        raise Pikuri::Extractor::Unsupported, 'not a recognised document format' if format.nil? && @converter
+
+        format ||= AUTO
         file = convert(io, format)
         begin
           yield file, format
