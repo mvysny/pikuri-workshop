@@ -89,6 +89,7 @@ RSpec.describe Pikuri::Extractors::Documents do
   let(:xlsx_sample) { zip_sample('[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml') }
   let(:rtf_sample)  { '{\rtf1\ansi Hello.}'.b }
   let(:pdf_sample)  { "%PDF-1.4\nfake pdf body".b }
+  let(:csv_sample)  { "Date,What,Amount\n2027-01-15,Rent,1234.50\n" }
   let(:ole2_sample) { "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1#{"\x00" * 64}".b }
 
   # Spawn plans for the happy container arm: `podman info` answers,
@@ -112,6 +113,26 @@ RSpec.describe Pikuri::Extractors::Documents do
     it 'claims ODT / EPUB / OOXML / RTF / PDF by byte sniff with no content-type' do
       [odt_sample, epub_sample, docx_sample, pptx_sample, xlsx_sample, rtf_sample, pdf_sample].each do |sample|
         assert documents.matches?(sample: sample, content_type: nil)
+      end
+    end
+
+    # `zip -0 a.epub mimetype` without `-X` puts 28 bytes of times and owner
+    # between the entry's name and its content.
+    { 'odt' => 'application/vnd.oasis.opendocument.text', 'epub' => 'application/epub+zip' }.each do |format, type|
+      it "claims an #{format} whose mimetype entry has an extra field, or isn't first, and names the format" do
+        extra = "UT\x09\x00\x03#{"\xAA" * 8}ux\x0B\x00\x01#{"\xAA" * 10}".b
+        entry = "PK\x03\x04#{"\x00" * 26}mimetype".b + extra + type
+        [entry, zip_sample('META-INF/a.xml') + entry].each do |sample|
+          assert documents.matches?(sample: sample, content_type: nil)
+          assert_equal format, documents.send(:sniff, sample)
+        end
+      end
+    end
+
+    it 'rejects a spreadsheet or presentation of OpenDocument, which nothing here converts' do
+      %w[spreadsheet presentation].each do |kind|
+        sample = "PK\x03\x04#{"\x00" * 26}mimetypeapplication/vnd.oasis.opendocument.#{kind}".b
+        refute documents.matches?(sample: sample, content_type: nil), "claimed a #{kind}"
       end
     end
 
@@ -338,20 +359,48 @@ RSpec.describe Pikuri::Extractors::Documents do
       run_plans.concat([[0, '', 'one'], [0, '', 'two']])
 
       assert_equal 'one', documents.extract(StringIO.new(pptx_sample))
-      assert_equal 'two', documents.extract(StringIO.new(ole2_sample))
+      assert_equal 'two', documents.extract(StringIO.new(docx_sample))
 
       assert_empty spawn_calls
       assert_equal %w[/app/bin/convert --quiet pptx], run_calls.fetch(0)[:argv].last(3)
       assert_equal 'timeout', run_calls.fetch(0)[:argv].first
       assert_equal pptx_sample, run_calls.fetch(0)[:stdin]
-      assert_equal described_class::AUTO, run_calls.fetch(1)[:argv].last
+      assert_equal 'docx', run_calls.fetch(1)[:argv].last
     end
 
     it 'answers a format it refuses with its reason' do
-      run_plans << [64, "can't read the old .xls format", nil]
+      run_plans << [64, "can't read .pptx", nil]
 
-      error = assert_raises(Pikuri::Extractor::Error) { documents.extract(StringIO.new(ole2_sample)) }
-      assert_includes error.message, "can't read the old .xls format"
+      error = assert_raises(Pikuri::Extractor::Error) { documents.extract(StringIO.new(pptx_sample)) }
+      assert_includes error.message, "can't read .pptx"
+    end
+
+    it 'claims a DOCX with and without its content type' do
+      docx_type = described_class::CONTENT_TYPES.key('docx')
+      assert documents.matches?(sample: docx_sample, content_type: docx_type)
+      assert documents.matches?(sample: docx_sample, content_type: nil)
+    end
+
+    it 'claims nothing by the content type alone, neither a CSV labelled as Excel nor an old .xls' do
+      described_class::CONTENT_TYPES.each_key do |ct|
+        refute documents.matches?(sample: csv_sample, content_type: ct), "claimed a CSV as #{ct}"
+        refute documents.matches?(sample: ole2_sample, content_type: ct), "claimed an OLE2 file as #{ct}"
+      end
+    end
+
+    it 'leaves a CSV labelled as Excel Unsupported, and readable as text without the label' do
+      documents.register
+      assert_raises(Pikuri::Extractor::Unsupported) do
+        Pikuri::Extractor.extract(StringIO.new(csv_sample), content_type: 'application/vnd.ms-excel')
+      end
+      assert_equal csv_sample, Pikuri::Extractor.extract(StringIO.new(csv_sample), content_type: nil)
+      assert_empty run_calls
+    end
+
+    it 'refuses unrecognised bytes instead of handing the converter the auto format' do
+      assert_raises(Pikuri::Extractor::Unsupported) { documents.extract(StringIO.new(ole2_sample)) }
+      assert_raises(Pikuri::Extractor::Unsupported) { documents.extract_lines(StringIO.new(ole2_sample)).to_a }
+      assert_empty run_calls
     end
 
     it 'has no image to build' do
