@@ -5,7 +5,7 @@ All notable changes to the workshop gems. pikuri's own changes are in
 
 ## [Unreleased]
 
-- The workshop is built against pikuri `f444a50` and its `thunderbird_desktop`, with every gem upgraded, ruby_llm to 2.3.0 among them.
+- The workshop is built against pikuri `ac5382a`, with every gem upgraded, ruby_llm to 2.3.0 among them.
 - `pikuri-mcp` requires `mcp` `~> 1.15` (was `~> 0.17`), which also speaks to servers of MCP 2026-07-28, whose new protocol has no handshake; `Mcp::ClientWrapper#server_info` answers in one of two shapes, so read a server's name from `client.server_implementation`.
 - Fix `Pikuri::Extractors::Documents` refusing a DOCX, XLSX or PPTX saved by LibreOffice when no content type names it, as for a local file, and converting such a DOCX with markitdown instead of pandoc when one does ([#1](https://github.com/mvysny/pikuri-workshop/issues/1)).
 - Fix `Pikuri::Extractors::Documents` not recognising by its bytes an ODT or EPUB packed by `zip` without `-X`, which puts an extra field in the `mimetype` entry.

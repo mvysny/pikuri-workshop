@@ -31,7 +31,7 @@ gemspec path: 'pikuri-stemmers'
 # from rubygems, never from git"). Move it by editing PIKURI_REF to a pushed
 # commit, then `bundle install`.
 require_relative 'version'
-PIKURI_REF = 'f444a5077431747fd493ba17a5a4f04c95173e76'
+PIKURI_REF = 'ac5382aa6a4772199971927206b46d79e70f6855'
 git 'https://github.com/mvysny/pikuri.git', ref: PIKURI_REF do
   gem 'pikuri-core'
   gem 'pikuri-fileindex'
@@ -42,10 +42,6 @@ git 'https://github.com/mvysny/pikuri.git', ref: PIKURI_REF do
   gem 'pikuri-web'
   gem 'pikuri-workspace'
 end
-# What pikuri-thunderbird stands on, at the commit PIKURI_REF's own
-# Gemfile.lock names, until its first release; move the two together.
-gem 'thunderbird_desktop', git: 'https://github.com/mvysny/thunderbird_desktop.git',
-                           ref: '841d66e8d8f6c4ca6b41ad77d0c79f971bbdd9b0'
 # gem 'pikuri-pdf',         Pikuri::Workshop::PIKURI
 # gem 'pikuri-subagents',   Pikuri::Workshop::PIKURI
 # gem 'pikuri-thunderbird', Pikuri::Workshop::PIKURI

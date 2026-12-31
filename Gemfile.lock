@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/mvysny/pikuri.git
-  revision: f444a5077431747fd493ba17a5a4f04c95173e76
-  ref: f444a5077431747fd493ba17a5a4f04c95173e76
+  revision: ac5382aa6a4772199971927206b46d79e70f6855
+  ref: ac5382aa6a4772199971927206b46d79e70f6855
   specs:
     pikuri-core (0.2.0)
       faraday (~> 2.9)
@@ -34,21 +34,6 @@ GIT
     pikuri-workspace (0.2.0)
       pikuri-core (= 0.2.0)
       reline (~> 0.6)
-
-GIT
-  remote: https://github.com/mvysny/thunderbird_desktop.git
-  revision: 841d66e8d8f6c4ca6b41ad77d0c79f971bbdd9b0
-  ref: 841d66e8d8f6c4ca6b41ad77d0c79f971bbdd9b0
-  specs:
-    thunderbird_desktop (0.1.0)
-      ice_cube (~> 0.17)
-      json (~> 3.3)
-      logger (~> 1.6)
-      mail (~> 2.9)
-      mini_mime (~> 1.1)
-      sqlite3 (~> 2.9)
-      tzinfo (~> 2.0)
-      zeitwerk (~> 2.7)
 
 PATH
   remote: pikuri-code
@@ -268,6 +253,15 @@ GEM
     sqlite3 (2.12.0-x86_64-darwin)
     sqlite3 (2.12.0-x86_64-linux-gnu)
     sqlite3 (2.12.0-x86_64-linux-musl)
+    thunderbird_desktop (0.1.0)
+      ice_cube (~> 0.17)
+      json (~> 3.3)
+      logger (~> 1.6)
+      mail (~> 2.9)
+      mini_mime (~> 1.1)
+      sqlite3 (~> 2.9)
+      tzinfo (~> 2.0)
+      zeitwerk (~> 2.7)
     timeout (0.6.1)
     ttfunk (1.8.0)
       bigdecimal (~> 3.1)
@@ -313,7 +307,6 @@ DEPENDENCIES
   pikuri-workspace!
   rake (~> 13.0)
   rspec-core (~> 3.13)
-  thunderbird_desktop!
   voikko (~> 0.2)
   yard (~> 0.9.43)
 
@@ -417,7 +410,7 @@ CHECKSUMS
   sqlite3 (2.12.0-x86_64-darwin) sha256=c30f82fe46134f159ad4311667a153c41c5f1238cf8b60822b246bdb1c7bc573
   sqlite3 (2.12.0-x86_64-linux-gnu) sha256=95c728187866c98ac05ecf1883fac013a9804b6809bc89f34267a3425510515b
   sqlite3 (2.12.0-x86_64-linux-musl) sha256=c40d69cf945b942beb46e611b1b26aa15af1ba3c93fb61ef410da0e2e22aaf32
-  thunderbird_desktop (0.1.0)
+  thunderbird_desktop (0.1.0) sha256=784887385e3a93e66c9b236cfc8a9f25026b4deda2c8d1efc8d348de0d445f2c
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   ttfunk (1.8.0) sha256=a7cbc7e489cc46e979dde04d34b5b9e4f5c8f1ee5fc6b1a7be39b829919d20ca
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b
