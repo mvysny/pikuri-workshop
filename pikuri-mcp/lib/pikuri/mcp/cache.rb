@@ -41,7 +41,7 @@ module Pikuri
       # persists nothing, so a failed computation is retried next time.
       #
       # @param entry [Registry::StdioEntry, Registry::HttpEntry]
-      # @param client [MCP::Client] for +server_info+ (name + version)
+      # @param client [MCP::Client] for +server_implementation+ (name + version)
       # @param tools [Array<MCP::Client::Tool>] the server's tool list
       # @yieldreturn [String] freshly-computed description
       # @return [String] cached or freshly-computed description
@@ -61,7 +61,7 @@ module Pikuri
       #
       # @return [String] canonical JSON over the keyed inputs
       def key_for(entry, client, tools)
-        info = (client.server_info || {})['serverInfo'] || {}
+        info = client.server_implementation || {}
         fingerprint = {
           'model_id' => @model_id,
           'prompt_version' => @prompt_version,

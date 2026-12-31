@@ -206,7 +206,7 @@ begin
       )
     end
   end
-rescue Pikuri::Thunderbird::Profile::DiscoveryError => e
+rescue ThunderbirdDesktop::ProfileError => e
   warn "Thunderbird profile problem: #{e.message}"
   exit 1
 end

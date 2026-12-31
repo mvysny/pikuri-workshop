@@ -6,7 +6,7 @@ module Pikuri
   module Mcp
     # Wraps one +MCP::Client+ + its transport with retry-and-restart on
     # stdio-subprocess death. On construction it builds a fresh transport and
-    # runs the +initialize+ handshake; on a subprocess-died {#call_tool} it
+    # connects ({#server_info} has the two ways a server may answer); on a subprocess-died {#call_tool} it
     # closes the dead transport, respawns, re-handshakes, and retries up to
     # {MAX_CALL_ATTEMPTS} times, after which the +RequestHandlerError+ propagates
     # (the synthesized tool's closure turns it into an +Error: ...+ observation).
@@ -96,8 +96,11 @@ module Pikuri
         spawn_fresh!
       end
 
-      # Server's cached +InitializeResult+, as exposed by the
-      # transport. Delegates to {#client}.
+      # What the server answered on connecting, raw: an +InitializeResult+, or
+      # from a server of MCP 2026-07-28 or later, which has no handshake, a
+      # +DiscoverResult+. The two keep the server's name in different places,
+      # so read that from +client.server_implementation+, never from here: a
+      # miss is silent, and {Verifier} would skip the name.
       #
       # @return [Hash, nil]
       def server_info

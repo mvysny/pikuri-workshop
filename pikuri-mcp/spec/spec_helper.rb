@@ -77,3 +77,28 @@ module TestServer
     )
   end
 end
+
+# A real +MCP::Client+ that has connected, without a server: where a server's
+# name sits is the +mcp+ gem's to know, and a stub of the client would hide a
+# change of it.
+module ConnectedClient
+  Transport = Struct.new(:server_info)
+
+  # @param name [String]
+  # @param version [String]
+  # @param instructions [String, nil]
+  # @param modern [Boolean] answer as a server of MCP 2026-07-28 or later does,
+  #   which has no handshake, instead of with an +InitializeResult+.
+  # @return [MCP::Client]
+  def self.new(name:, version: '1.0', instructions: nil, modern: false)
+    identity = { 'name' => name, 'version' => version }
+    result = if modern
+               { 'supportedVersions' => ['2026-07-28'],
+                 '_meta' => { 'io.modelcontextprotocol/serverInfo' => identity } }
+             else
+               { 'protocolVersion' => '2025-11-25', 'serverInfo' => identity }
+             end
+    result['instructions'] = instructions if instructions
+    MCP::Client.new(transport: Transport.new(result))
+  end
+end

@@ -169,7 +169,7 @@ module Pikuri
         # its failure), then +serverInfo.name+.
         def resolve_description(entry, client, tools, synthesizer)
           info = client.server_info || {}
-          server_info = info['serverInfo'] || {}
+          server_info = client.server_implementation || {}
 
           return info['instructions'] unless info['instructions'].to_s.strip.empty?
           return server_info['title'] unless server_info['title'].to_s.strip.empty?
@@ -190,10 +190,10 @@ module Pikuri
 
         def log_audit(entry, client, tools, description)
           info = client.server_info || {}
-          server_info = info['serverInfo'] || {}
+          server_info = client.server_implementation || {}
           lines = []
           lines << "MCP server #{entry.id.inspect} started (#{describe_entry(entry)})"
-          lines << "  Protocol version: #{info['protocolVersion'] || '(unset)'}"
+          lines << "  Protocol version: #{client.protocol_version || '(unset)'}"
           lines << "  Server name:     #{server_info['name'] || '(unset)'}"
           lines << "  Server version:  #{server_info['version'] || '(unset)'}"
           lines << "  Instructions:    #{info['instructions'] || '(none)'}"

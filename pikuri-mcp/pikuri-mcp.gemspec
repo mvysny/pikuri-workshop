@@ -51,5 +51,5 @@ Gem::Specification.new do |spec|
   # JSON-RPC framing, and the tools/list / tools/call round-trips;
   # pikuri-mcp's Mcp::ClientWrapper adapts that into a per-server
   # transport with restart-on-stdio-death retry.
-  spec.add_dependency 'mcp', '~> 0.17'
+  spec.add_dependency 'mcp', '~> 1.15'
 end

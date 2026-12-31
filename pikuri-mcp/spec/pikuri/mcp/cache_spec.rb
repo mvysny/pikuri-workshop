@@ -11,9 +11,6 @@ RSpec.describe Pikuri::Mcp::Cache do
   Entry = Struct.new(:id, :command)
   HttpEntryStub = Struct.new(:id, :url)
   ToolStub = Struct.new(:name, :description, :input_schema)
-  let(:client_class) do
-    Struct.new(:server_info)
-  end
 
   def stdio_entry
     # Use the real Registry::StdioEntry so Cache#transport_descriptor
@@ -26,7 +23,7 @@ RSpec.describe Pikuri::Mcp::Cache do
   end
 
   def client(name: 'srv', version: '1.0')
-    client_class.new({ 'serverInfo' => { 'name' => name, 'version' => version } })
+    ConnectedClient.new(name: name, version: version)
   end
 
   def tools(*items)

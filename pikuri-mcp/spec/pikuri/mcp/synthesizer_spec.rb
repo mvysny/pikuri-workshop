@@ -2,14 +2,13 @@
 
 RSpec.describe Pikuri::Mcp::Synthesizer do
   ToolStub = Struct.new(:name, :description, :input_schema) unless defined?(ToolStub)
-  ClientStub = Struct.new(:server_info)
 
   def entry
     Pikuri::Mcp::Registry::StdioEntry.new(id: 'probe', command: ['noop'])
   end
 
   def client
-    ClientStub.new({ 'serverInfo' => { 'name' => 'srv', 'version' => '1.0' } })
+    ConnectedClient.new(name: 'srv')
   end
 
   def tools

@@ -148,7 +148,7 @@ module Pikuri
 
       def each_text_field(client, tools)
         info = client.server_info || {}
-        server_info = info['serverInfo'] || {}
+        server_info = client.server_implementation || {}
 
         yield 'server.instructions', info['instructions']
         yield 'server.name',         server_info['name']
@@ -184,7 +184,7 @@ module Pikuri
       # data it inspects.
       def build_prompt(entry, client, tools)
         info = client.server_info || {}
-        server_info = info['serverInfo'] || {}
+        server_info = client.server_implementation || {}
 
         body = +<<~PROMPT
           You are a security checker for MCP (Model Context Protocol) server descriptions.
