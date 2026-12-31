@@ -41,9 +41,11 @@ module Pikuri
     # that) — accepted, rare.
     #
     # With a +converter:+ only the sniff counts, as the command may have
-    # nothing that guesses a format. What the sniff doesn't know is then
-    # +Extractor::Unsupported+, on which a caller can try the content as plain
-    # text: a CSV that a mail labels +application/vnd.ms-excel+, say.
+    # nothing that guesses a format. What the sniff doesn't know is left to the
+    # rest of the registry. A CSV that a mail labels +application/vnd.ms-excel+
+    # is then +Extractor::Unsupported+, on which a caller can try it as plain
+    # text; anything labelled +text/rtf+ is taken for text by pikuri's
+    # +Passthrough+, even a binary.
     class Documents
       # @return [Logger] gem-wide diagnostics logger.
       LOGGER = Pikuri.logger_for('Extractors')
