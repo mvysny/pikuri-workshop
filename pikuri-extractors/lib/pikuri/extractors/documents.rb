@@ -44,8 +44,8 @@ module Pikuri
     # nothing that guesses a format. What the sniff doesn't know is left to the
     # rest of the registry. A CSV that a mail labels +application/vnd.ms-excel+
     # is then +Extractor::Unsupported+, on which a caller can try it as plain
-    # text; anything labelled +text/rtf+ is taken for text by pikuri's
-    # +Passthrough+, even a binary.
+    # text. So is a binary labelled +text/rtf+, except that pikuri's
+    # +Passthrough+ takes it for text up to pikuri-core 0.2.0.
     class Documents
       # @return [Logger] gem-wide diagnostics logger.
       LOGGER = Pikuri.logger_for('Extractors')
